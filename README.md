@@ -183,6 +183,9 @@ lightguard oom-log 24             # recent OOM/session-restart evidence
 lightguard forecast               # pressure forecast
 lightguard whatif brave           # estimate whether an app may fit
 lightguard incident-report 24     # local incident summary
+lightguard incident-report 24 --format markdown --output incident.md
+lightguard doctor                 # check permissions and integrations
+lightguard doctor --json          # machine-readable diagnostics
 lightguard free                   # dry-run cleanup
 lightguard enforce-free           # execute cleanup actions
 lightguard restore                # restart containers stopped by Lightguard
@@ -343,6 +346,7 @@ Tarballs and `.deb` packages are glibc-based Linux builds; use the `arm64` artif
 
 - **`lightguard: command not found`:** confirm `~/.local/bin` is on `PATH`, or run `~/.local/bin/lightguard` directly.
 - **Service fails to start:** check `systemctl --user status lightguard` and `journalctl --user -u lightguard -e`; confirm the binary exists at `~/.local/bin/lightguard` for source installs or `/usr/bin/lightguard` for package installs.
+- **Diagnostics:** run `lightguard doctor` (or `--json`) to check config, /proc, Docker socket, journal access, notify-send, and systemd-run.
 - **No container data:** check `docker info` and your user's Docker socket access. Docker is not required for other features.
 - **No journal events:** check whether your user can read the relevant journal entries. Results depend on the distribution and permissions.
 - **No notifications:** check that a desktop session, notification daemon, and `notify-send` are available.

@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `lightguard doctor [--json]` diagnostics for config, data dir, /proc, Docker socket, journal, notify-send, and systemd-run.
+- `lightguard incident-report --format markdown [--output <path>]` export with pressure timeline, top memory users, OOM events, and forecast.
+- MCP `lightguard_incident_report` accepts `format: "markdown"`.
+
+### Changed
+
+- Incident reports now note journal availability and redact paths/usernames in markdown exports.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

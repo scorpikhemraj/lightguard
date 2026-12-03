@@ -24,12 +24,48 @@ pub struct History {
 }
 
 impl History {
-    pub fn new() -> Self {
+    pub fn data_dir() -> PathBuf {
         let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
-        let dir = PathBuf::from(home).join(".local/share/lightguard");
+        PathBuf::from(home).join(".local/share/lightguard")
+    }
+
+    pub fn history_path() -> PathBuf {
+        Self::data_dir().join("history.jsonl")
+    }
+
+    pub fn costs_path() -> PathBuf {
+        Self::data_dir().join("launch_costs.json")
+    }
+
+    pub fn new() -> Self {
+        let dir = Self::data_dir();
         let _ = fs::create_dir_all(&dir);
-        let path = dir.join("history.jsonl");
-        let costs_path = dir.join("launch_costs.json");
+        let path = Self::history_path();
+        let costs_path = Self::costs_path();
+        let mut samples = VecDeque::new();
+        if let Ok(text) = fs::read_to_string(&path) {
+            for line in text.lines().rev().take(2000) {
+                if let Ok(sample) = serde_json::from_str::<Sample>(line) {
+                    samples.push_front(sample);
+                }
+            }
+        }
+        let costs = fs::read_to_string(&costs_path)
+            .ok()
+            .and_then(|text| serde_json::from_str::<HashMap<String, f64>>(&text).ok())
+            .unwrap_or_default();
+        History {
+            samples,
+            costs,
+            path,
+            costs_path,
+            since_compact: 0,
+        }
+    }
+
+    pub fn load_readonly() -> Self {
+        let path = Self::history_path();
+        let costs_path = Self::costs_path();
         let mut samples = VecDeque::new();
         if let Ok(text) = fs::read_to_string(&path) {
             for line in text.lines().rev().take(2000) {

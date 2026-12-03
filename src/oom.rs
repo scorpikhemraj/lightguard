@@ -32,6 +32,48 @@ fn killed_process(line: &str) -> Option<String> {
     Some(format!("pid {} ({})", pid, name))
 }
 
+#[derive(Clone, Debug)]
+pub struct JournalProbe {
+    pub available: bool,
+    pub detail: String,
+}
+
+pub fn probe(hours: u32) -> JournalProbe {
+    let output = Command::new("journalctl")
+        .args([
+            "--since",
+            &format!("-{}hour", hours),
+            "--no-pager",
+            "-n",
+            "0",
+            "-o",
+            "short-iso",
+        ])
+        .output();
+    match output {
+        Ok(result) if result.status.success() => JournalProbe {
+            available: true,
+            detail: "journalctl readable".to_string(),
+        },
+        Ok(result) => {
+            let stderr = String::from_utf8_lossy(&result.stderr).trim().to_string();
+            let detail = if stderr.is_empty() {
+                format!("journalctl exited with {}", result.status)
+            } else {
+                stderr
+            };
+            JournalProbe {
+                available: false,
+                detail,
+            }
+        }
+        Err(error) => JournalProbe {
+            available: false,
+            detail: error.to_string(),
+        },
+    }
+}
+
 pub fn recent(hours: u32) -> Vec<OomEvent> {
     let output = Command::new("journalctl")
         .args([
@@ -43,8 +85,10 @@ pub fn recent(hours: u32) -> Vec<OomEvent> {
         ])
         .output();
     let text = match output {
-        Ok(result) => String::from_utf8_lossy(&result.stdout).to_string(),
-        Err(_) => return Vec::new(),
+        Ok(result) if result.status.success() => {
+            String::from_utf8_lossy(&result.stdout).to_string()
+        }
+        _ => return Vec::new(),
     };
     let mut events = Vec::new();
     for line in text.lines() {

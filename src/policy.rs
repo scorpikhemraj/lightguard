@@ -89,11 +89,13 @@ impl Config {
     }
 
     pub fn load() -> Self {
+        Self::load_result().unwrap_or_default()
+    }
+
+    pub fn load_result() -> Result<Self, String> {
         let path = Self::path();
-        match fs::read_to_string(path) {
-            Ok(text) => toml::from_str(&text).unwrap_or_default(),
-            Err(_) => Config::default(),
-        }
+        let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        toml::from_str(&text).map_err(|e| e.to_string())
     }
 
     pub fn is_protected_container(&self, name: &str) -> bool {

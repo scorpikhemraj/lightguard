@@ -1,4 +1,5 @@
 mod docker;
+mod doctor;
 mod history;
 mod mcp;
 mod mem;
@@ -7,6 +8,8 @@ mod oom;
 mod policy;
 mod predict;
 mod procs;
+mod redact;
+mod report;
 mod tui;
 
 use history::{now_secs, History, Sample};
@@ -161,7 +164,7 @@ fn sample_now(snap: &Snapshot, processes: &[procs::ProcInfo]) -> Sample {
     }
 }
 
-fn forecast_from(history: &History, cfg: &Config) -> predict::Forecast {
+pub fn forecast_from(history: &History, cfg: &Config) -> predict::Forecast {
     let samples = history.recent(40);
     if samples.is_empty() {
         let snap = mem::snapshot();
@@ -252,26 +255,6 @@ fn print_oom(hours: u32) {
     if events.is_empty() {
         println!("No OOM or session-restart events found.");
     }
-}
-
-fn print_incident_report(hours: u32, cfg: &Config) {
-    let events = oom::recent(hours);
-    println!("{}", oom::explain(&events));
-    let history = History::new();
-    let forecast = forecast_from(&history, cfg);
-    println!("Forecast: {}", forecast.message);
-    let duplicates = procs::duplicates(&procs::list(), 2);
-    if !duplicates.is_empty() {
-        println!("Duplicate process groups: {}", duplicates.join(", "));
-    }
-    println!(
-        "Top memory: {}",
-        history
-            .recent(1)
-            .first()
-            .map(|s| format!("{} {}MB", s.top_name, s.top_rss_mb))
-            .unwrap_or_else(|| "unknown".into())
-    );
 }
 
 fn daemon(cfg: Config) {
@@ -423,7 +406,8 @@ fn print_help() {
     println!("  oom-log [hours]            OOM kills and GNOME session restarts");
     println!("  forecast                   pressure forecast from history");
     println!("  whatif <name>              can this app be launched safely");
-    println!("  incident-report [hours]    plain-text incident summary");
+    println!("  incident-report [hours]    plain-text or markdown incident summary");
+    println!("  doctor [--json]            check permissions, Docker, journal, notifications");
     println!("  free                       emergency cleanup (observe only: dry run)");
     println!("  enforce-free               emergency cleanup (executes actions)");
     println!("  restore                    restart containers stopped by lightguard");
@@ -474,7 +458,49 @@ fn main() {
             );
         }
         Some("incident-report") => {
-            print_incident_report(args.get(1).and_then(|v| v.parse().ok()).unwrap_or(24), &cfg)
+            let mut hours: u32 = 24;
+            let mut format = report::ReportFormat::Text;
+            let mut output: Option<String> = None;
+            let mut i = 1usize;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--format" => {
+                        i += 1;
+                        if let Some(v) = args.get(i) {
+                            format = if v == "markdown" {
+                                report::ReportFormat::Markdown
+                            } else {
+                                report::ReportFormat::Text
+                            };
+                        }
+                    }
+                    "--output" => {
+                        i += 1;
+                        output = args.get(i).cloned();
+                    }
+                    v if !v.starts_with('-') => {
+                        if let Ok(h) = v.parse::<u32>() {
+                            hours = h;
+                        }
+                    }
+                    _ => {}
+                }
+                i += 1;
+            }
+            let text = report::render_incident_report(hours, &cfg, format);
+            match output.as_deref() {
+                Some("-") | None => println!("{}", text),
+                Some(path) => {
+                    if let Err(e) = std::fs::write(path, text) {
+                        eprintln!("write failed: {}", e);
+                        std::process::exit(1);
+                    }
+                }
+            }
+        }
+        Some("doctor") => {
+            let json = args.iter().skip(1).any(|a| a == "--json");
+            std::process::exit(doctor::run(&cfg, json));
         }
         Some("free") => {
             for line in free_memory(&cfg, false) {

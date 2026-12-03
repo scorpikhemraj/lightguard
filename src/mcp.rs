@@ -57,10 +57,13 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "incident_report",
-            "description": "Plain-text incident summary: events, forecast, duplicates and top memory user",
+            "description": "Incident summary with events, forecast, duplicates and top memory user; supports markdown format",
             "inputSchema": {
                 "type": "object",
-                "properties": { "hours": { "type": "integer", "description": "look-back window", "default": 24 } }
+                "properties": {
+                    "hours": { "type": "integer", "description": "look-back window", "default": 24 },
+                    "format": { "type": "string", "description": "text or markdown", "default": "text" }
+                }
             }
         },
         {
@@ -237,22 +240,11 @@ fn dispatch(cfg: &Config, name: &str, args: &Value) -> String {
             )
         }
         "incident_report" => {
-            let events = oom::recent(hours_arg(args));
-            let mut text = oom::explain(&events);
-            let forecast = predict::forecast(
-                &History::new().recent(40),
-                cfg.critical_available_mb,
-                cfg.critical_swap_pct,
-            );
-            text.push_str(&format!("\nForecast: {}", forecast.message));
-            let duplicates = procs::duplicates(&procs::list(), 2);
-            if !duplicates.is_empty() {
-                text.push_str(&format!(
-                    "\nDuplicate process groups: {}",
-                    duplicates.join(", ")
-                ));
-            }
-            text
+            let format = match args.get("format").and_then(Value::as_str) {
+                Some("markdown") => crate::report::ReportFormat::Markdown,
+                _ => crate::report::ReportFormat::Text,
+            };
+            crate::report::render_incident_report(hours_arg(args), cfg, format)
         }
         "free" => free_memory(cfg, true).join("\n"),
         "pause_stack" => {
