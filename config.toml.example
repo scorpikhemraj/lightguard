@@ -31,3 +31,42 @@ brave = 1200
 firefox = 800
 ollama = 1200
 my-app = 900
+
+# Example profiles. Copy the settings from one block to a separate config.toml
+# and remove the leading "# ". Adjust the names and memory estimates locally.
+
+# Gaming: leave extra available RAM for starting a game.
+# mode = "observe"
+# warn_available_mb = 3000
+# critical_available_mb = 1500
+# warn_swap_pct = 60.0
+# critical_swap_pct = 85.0
+# protected_processes = ["gnome-shell", "lightguard", "steam"]
+# protected_containers = ["game-server"]
+# [launch_cost_mb]
+# steam = 1000
+# my-game = 3000
+
+# Work: protect the editor and the database used for development.
+# mode = "observe"
+# warn_available_mb = 2000
+# critical_available_mb = 1000
+# warn_swap_pct = 70.0
+# critical_swap_pct = 90.0
+# protected_processes = ["gnome-shell", "lightguard", "code"]
+# protected_containers = ["postgres"]
+# [launch_cost_mb]
+# code = 800
+# firefox = 900
+
+# Low-memory: use smaller RAM thresholds and warn sooner as swap fills.
+# mode = "observe"
+# warn_available_mb = 700
+# critical_available_mb = 350
+# warn_swap_pct = 50.0
+# critical_swap_pct = 75.0
+# protected_processes = ["xfce4-session", "lightguard", "xfce4-terminal"]
+# protected_containers = ["my-db"]
+# [launch_cost_mb]
+# mousepad = 80
+# firefox = 600

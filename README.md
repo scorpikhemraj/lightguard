@@ -232,6 +232,10 @@ protected_processes = ["gnome-shell", "lightguard", "my-important-app"]
 protected_containers = ["my-database"]
 ```
 
+The end of `config.toml.example` has three starting points for gaming, work, and low-memory machines. To use one, copy just its commented TOML settings into `~/.config/lightguard/config.toml` and remove the leading `# ` from each copied line. In an existing configuration, update the matching keys and merge the `[launch_cost_mb]` entries into the existing table.
+
+Each profile uses `observe` mode. Set the protected lists to the actual process and container names on your machine, and tune the example launch estimates to your applications' memory use.
+
 ## Docker host integration
 
 Docker is optional and is used only for container information and container cleanup. Lightguard is a host tool: it reads host `/proc`, cgroup, and journal data and talks directly to `/var/run/docker.sock`. It does not need the `docker` CLI for container data.
